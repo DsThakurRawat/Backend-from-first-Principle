@@ -13,7 +13,7 @@ keywords:
   - "context"
   - "layers"
 ---
-## 01Client & Server
+## Client & Server
 
 Everything begins with two participants talking over **HTTP**: a **client** (a browser, a mobile app, another service) and a **server**. The client sends a request; the server eventually sends back a response.
 
@@ -25,7 +25,7 @@ We have already studied the lifecycle _external_ to the server, how the request 
 
 The two ends of every interaction. This manual zooms into the **right-hand box**.
 
-## 02The Request Lifecycle Inside the Server
+## The Request Lifecycle Inside the Server
 
 From the moment a request reaches the server until the moment a response is returned, a great deal happens. We call this the **request lifecycle**. To understand the architecture, it helps to trace the request from _top to bottom_, following it in the exact order it is processed: arrival, routing, the handler, the service, the repository, and finally the response on its way back out.
 
@@ -37,7 +37,7 @@ This top-to-bottom ordering is deliberate. Each topic builds on the last, mirror
 
 The five internal stops. The response then climbs back up the same path.
 
-## 03Entry Point & Routing
+## Entry Point & Routing
 
 When a request arrives, the operating system forwards the HTTP request to whichever **port** your server is listening on, `:3000`, `:4000`, or any port you configured. The point where your server first receives that request is its **entry point**. Your server is always _listening_ on that port, and that listening is how it picks up incoming requests.
 
@@ -49,7 +49,7 @@ Immediately after the entry point comes **routing**. A server exposes many route
 A **handler** (also called a **controller**) is any function you have predefined to handle the requests for a given route. Routing's whole job is to decide _which_ handler runs for _which_ incoming request.
 </Callout>
 
-## 04Why Three Layers?
+## Why Three Layers?
 
 Once routing picks a handler, we encounter the three-part structure at the heart of a well-organized backend: **handlers (controllers)**, **services**, and **repositories**. A natural question: why split things into three components instead of cramming all the logic into a single handler?
 
@@ -68,7 +68,7 @@ This is the principle of **separation of concerns**. The rest of Part II walks e
 
 One responsibility per layer. The request flows left→right, the result returns right→left.
 
-## 05The Controller / Handler Layer
+## The Controller / Handler Layer
 
 The handler is the entry point for a route once routing has matched it. Its overarching job is to **control the flow of data**: from the client into the server, and from the server back to the client. Crucially, in nearly every framework and language, your handler is _given_ two things by the runtime itself.
 
@@ -348,7 +348,7 @@ ResponseEntity<?> listBooks(@RequestParam(required = false) String sort) {
 }
 ```
 
-## 06The Service Layer
+## The Service Layer
 
 The service layer is where the **actual processing**: the business logic, happens. The single most important rule governs it:
 
@@ -473,7 +473,7 @@ public class BookService {
 }
 ```
 
-## 07The Repository Layer
+## The Repository Layer
 
 The repository (or _database_) layer has a single concern: **talking to the database**. It receives data from the service, **constructs the database query**: for inserting, filtering, or sorting, runs it, and returns the raw result back up to the service.
 
@@ -614,7 +614,7 @@ public class BookRepo {
 }
 ```
 
-## 08The Full Lifecycle, End to End
+## The Full Lifecycle, End to End
 
 Putting the layers together, here is the complete round trip for a single API call, say `GET /books`:
 
@@ -646,7 +646,7 @@ Putting the layers together, here is the complete round trip for a single API ca
 
 Handlers move **data formats** in and out / the service does the **processing** / the repository does the **database work**.
 
-## 09What Middleware Is
+## What Middleware Is
 
 Now replay the lifecycle, but watch the _gaps_. Between the entry point and routing, between routing and the handler, and between the handler and the response, there are **boundaries**: points where extra functions can run. The functions that run in those gaps are **middlewares**. The name is literal: they execute _in the middle_ of the other execution contexts.
 
@@ -660,7 +660,7 @@ A middleware is essentially a special kind of handler. Like a normal handler it 
 
 Middlewares occupy the **boundaries** between execution contexts.
 
-## 10The next() Function
+## The next() Function
 
 The third thing a middleware receives is **`next`**, a function. Calling `next()` **passes execution to the next context**: whether that's the next middleware, the routing step, or the final handler. It's how the request crosses from one boundary to the next.
 
@@ -771,7 +771,7 @@ public class LoggingFilter extends OncePerRequestFilter {
 
 The same reason we use functions: to avoid repeating the same lines everywhere. A backend may serve thousands or millions of requests and expose hundreds of endpoints. Common operations, security, logging, authentication, parsing, compression, need to run for _every_ request. Without middleware you would duplicate that code in every handler. Even extracting a helper function still forces you to _call_ it in every handler. Middleware **centralizes** the common logic and applies it automatically across the chain.
 
-## 11Why Order Matters
+## Why Order Matters
 
 Each middleware uses `next()` to pass execution to the one after it, so the request flows through them **sequentially, in the order you register them**. That order is not cosmetic, it changes behavior.
 
@@ -781,7 +781,7 @@ The sharpest example is **global error handling**, which is typically placed **l
 **CORS** first (reject foreign origins as early as possible) → **logging** → **authentication** → application-specific checks → **handler** → **global error handling last**. Spend real time deciding this order for your app.
 </Callout>
 
-## 12Common Middlewares
+## Common Middlewares
 
 Each of the following qualifies as a middleware for the same two reasons: it must run for _every_ request, and it needs to read the request and/or modify the response.
 
@@ -971,7 +971,7 @@ public class AuthFilter extends OncePerRequestFilter {
 }
 ```
 
-## 13What Request Context Is
+## What Request Context Is
 
 The auth middleware just did something subtle: it stored the user ID and role somewhere so that a later handler could read them. That "somewhere" is the **request context**.
 
@@ -987,7 +987,7 @@ Why does it exist? Because a request passes through many **isolated function bou
 
 Every boundary can read and write the **same per-request store**: no manual hand-off needed.
 
-## 14Use Case / Passing Authentication Data
+## Use Case / Passing Authentication Data
 
 The canonical use. The auth middleware verifies credentials, extracts the `user_id` and `role`, and writes them into the context. Far downstream, a `POST /books` handler needs to stamp the new book with its owner. Instead of trusting a `user_id` sent in the client's JSON payload, it reads the ID **from the context**.
 
@@ -1101,7 +1101,7 @@ ResponseEntity<?> createBook(@RequestBody CreateBookRequest req,
 }
 ```
 
-## 15Use Cases / Tracing & Cancellation
+## Use Cases / Tracing & Cancellation
 
 ### Request tracing
 
