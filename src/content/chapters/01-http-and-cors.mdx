@@ -157,7 +157,7 @@ Since HTTP/1.0, the same protocol carries any kind of content, JSON, HTML, image
 
 Universal ordering rule
 
-Headers go on the wire **before** the status line and body, the receiver reads them first to know how to interpret what follows. So once you've written the status code (Go's `w.WriteHeader()`) or started streaming the body, any further header you set is silently dropped: the bytes are already gone. The invariant in every framework is **set headers -> write status -> write body**. Forgetting it is the cause of the classic "my header isn't being sent" bug.
+In HTTP/1, the wire order is the **status line**, then the header fields and the blank line that ends the header section, then the body. HTTP/2 instead encodes the status and header fields in a header block; they may travel together in the same frame. The application-level rule is therefore to configure headers before committing the response. In Go, `w.Header().Set(...)` updates an in-memory header map, while `w.WriteHeader(...)` or the first body write commits the status line and headers. Header values changed after that point are not sent. The invariant in every framework is **configure headers -> commit the status and headers -> write the body**. Forgetting it is the cause of the classic "my header isn't being sent" bug.
 
 ______
 
@@ -187,10 +187,10 @@ func createNote(w http.ResponseWriter, r *http.Request) {
         http.Error(w, "invalid JSON", http.StatusBadRequest)
         return
     }
-    w.Header().Set("Content-Type", "application/json") // 2. headers FIRST
-    w.WriteHeader(http.StatusCreated)                  // 3. status
+    w.Header().Set("Content-Type", "application/json") // 2. configure headers first
+    w.WriteHeader(http.StatusCreated)                  // 3. commit status + headers
     in.ID = 42
-    json.NewEncoder(w).Encode(in)                      // 4. body LAST
+    json.NewEncoder(w).Encode(in)                      // 4. write body last
 }
 
 func main() {
